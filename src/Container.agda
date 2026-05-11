@@ -51,14 +51,3 @@ List-↪ inv = mk↪ {to = Data.List.map to} {from = Data.List.map from}
   open RightInverse inv using (to; from; strictlyInverseʳ)
   open ≡-Reasoning
 
-------------------------------------------------------------------------
--- Example: lift JSONNum↪ListChar through Maybe and List
-
-open import Data.Char using (Char)
-open import JSONNumber using (JSONNum; JSONNum↪ListChar)
-
-MaybeJSONNum↪MaybeListChar : Maybe JSONNum ↪ Maybe (List Char)
-MaybeJSONNum↪MaybeListChar = Maybe-↪ JSONNum↪ListChar
-
-ListJSONNum↪ListListChar : List JSONNum ↪ List (List Char)
-ListJSONNum↪ListListChar = List-↪ JSONNum↪ListChar
