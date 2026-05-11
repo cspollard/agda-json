@@ -7,6 +7,7 @@ open import Data.Char using (Char)
 import Data.Char as Char
 open import Data.Digit using (showDigit; toDigits)
 open import Data.Fin using (Fin; zero; suc)
+open import Data.Fin.Patterns
 open import Data.Integer using (ℤ; +_; -[1+_])
 open import Data.List using (List; _∷_; []; map; reverse)
 import Data.List.Properties as ListP
@@ -26,34 +27,33 @@ showℤ -[1+ n ] = '-' ∷ showℕ (suc n)
 
 -- showDigit d for d : Fin 10 gives '0'..'9' (codes 48-57), not '-' (code 45)
 showDigit≢'-' : ∀ (d : Fin 10) → showDigit {base≤16 = _} d ≢ '-'
-showDigit≢'-' zero                                                       = λ ()
-showDigit≢'-' (suc zero)                                                 = λ ()
-showDigit≢'-' (suc (suc zero))                                           = λ ()
-showDigit≢'-' (suc (suc (suc zero)))                                     = λ ()
-showDigit≢'-' (suc (suc (suc (suc zero))))                               = λ ()
-showDigit≢'-' (suc (suc (suc (suc (suc zero)))))                         = λ ()
-showDigit≢'-' (suc (suc (suc (suc (suc (suc zero))))))                   = λ ()
-showDigit≢'-' (suc (suc (suc (suc (suc (suc (suc zero)))))))             = λ ()
-showDigit≢'-' (suc (suc (suc (suc (suc (suc (suc (suc zero))))))))       = λ ()
-showDigit≢'-' (suc (suc (suc (suc (suc (suc (suc (suc (suc zero)))))))))  = λ ()
+showDigit≢'-' 0F = λ ()
+showDigit≢'-' 1F = λ ()
+showDigit≢'-' 2F = λ ()
+showDigit≢'-' 3F = λ ()
+showDigit≢'-' 4F = λ ()
+showDigit≢'-' 5F = λ ()
+showDigit≢'-' 6F = λ ()
+showDigit≢'-' 7F = λ ()
+showDigit≢'-' 8F = λ ()
+showDigit≢'-' 9F = λ ()
 
 -- Every char in showℕ n comes from showDigit (applied to a Fin 10), so none is '-'
 showℕ-all-not-minus : ∀ (n : ℕ) → All (λ c → c ≢ '-') (showℕ n)
 showℕ-all-not-minus n =
   AllP.map⁺ (universal showDigit≢'-' (reverse (proj₁ (toDigits 10 n))))
 
--- showℕ m never starts with '-'
 showDigit≢dot : ∀ (d : Fin 10) → showDigit {base≤16 = _} d ≢ '.'
-showDigit≢dot zero                                                       = λ ()
-showDigit≢dot (suc zero)                                                 = λ ()
-showDigit≢dot (suc (suc zero))                                           = λ ()
-showDigit≢dot (suc (suc (suc zero)))                                     = λ ()
-showDigit≢dot (suc (suc (suc (suc zero))))                               = λ ()
-showDigit≢dot (suc (suc (suc (suc (suc zero)))))                         = λ ()
-showDigit≢dot (suc (suc (suc (suc (suc (suc zero))))))                   = λ ()
-showDigit≢dot (suc (suc (suc (suc (suc (suc (suc zero)))))))             = λ ()
-showDigit≢dot (suc (suc (suc (suc (suc (suc (suc (suc zero))))))))       = λ ()
-showDigit≢dot (suc (suc (suc (suc (suc (suc (suc (suc (suc zero))))))))) = λ ()
+showDigit≢dot 0F = λ ()
+showDigit≢dot 1F = λ ()
+showDigit≢dot 2F = λ ()
+showDigit≢dot 3F = λ ()
+showDigit≢dot 4F = λ ()
+showDigit≢dot 5F = λ ()
+showDigit≢dot 6F = λ ()
+showDigit≢dot 7F = λ ()
+showDigit≢dot 8F = λ ()
+showDigit≢dot 9F = λ ()
 
 showℕ-all-not-dot : ∀ (n : ℕ) → All (λ c → c ≢ '.') (showℕ n)
 showℕ-all-not-dot n =

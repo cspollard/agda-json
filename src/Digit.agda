@@ -5,6 +5,7 @@ module Digit where
 open import Data.Fin using (Fin; zero; suc)
 import Data.Fin as Fin
 import Data.Fin.Properties as FinP
+open import Data.Fin.Patterns
 open import Data.Char using (Char)
 import Data.Char as Char
 open import Data.Nat using (ℕ; _+_)
@@ -19,16 +20,16 @@ digitToChar d = Char.fromℕ (Fin.toℕ d + 48)
 -- Char.toℕ (Char.fromℕ (k + 48)) ≡ k + 48 holds by refl for each digit,
 -- because character literals are definitionally primNatToChar of their codepoint.
 toℕ-digitToChar : ∀ (d : Fin 10) → Char.toℕ (digitToChar d) ≡ Fin.toℕ d + 48
-toℕ-digitToChar zero                                                                 = refl
-toℕ-digitToChar (suc zero)                                                          = refl
-toℕ-digitToChar (suc (suc zero))                                                    = refl
-toℕ-digitToChar (suc (suc (suc zero)))                                              = refl
-toℕ-digitToChar (suc (suc (suc (suc zero))))                                        = refl
-toℕ-digitToChar (suc (suc (suc (suc (suc zero)))))                                  = refl
-toℕ-digitToChar (suc (suc (suc (suc (suc (suc zero))))))                            = refl
-toℕ-digitToChar (suc (suc (suc (suc (suc (suc (suc zero)))))))                      = refl
-toℕ-digitToChar (suc (suc (suc (suc (suc (suc (suc (suc zero))))))))                = refl
-toℕ-digitToChar (suc (suc (suc (suc (suc (suc (suc (suc (suc zero)))))))))          = refl
+toℕ-digitToChar 0F = refl
+toℕ-digitToChar 1F = refl
+toℕ-digitToChar 2F = refl
+toℕ-digitToChar 3F = refl
+toℕ-digitToChar 4F = refl
+toℕ-digitToChar 5F = refl
+toℕ-digitToChar 6F = refl
+toℕ-digitToChar 7F = refl
+toℕ-digitToChar 8F = refl
+toℕ-digitToChar 9F = refl
 
 digitToChar-injective : ∀ {m n : Fin 10} → digitToChar m ≡ digitToChar n → m ≡ n
 digitToChar-injective {m} {n} eq =

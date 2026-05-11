@@ -7,6 +7,7 @@ open import Data.Char using (Char)
 import Data.Char as Char
 open import Data.Digit using (showDigit; toDigits; fromDigits)
 open import Data.Fin using (Fin; zero; suc; toℕ)
+open import Data.Fin.Patterns
 open import Data.List using (List; _∷_; []; _++_; map; reverse; null; foldl)
 import Data.List.Properties as ListP
 open import Data.List.Base using (takeWhile; dropWhile)
@@ -93,16 +94,16 @@ NonDigitPrefix (c ∷ _) = ¬ T (isDigit c)
 
 -- Every showDigit output is a digit character
 showDigit-T-isDigit : ∀ (d : Fin 10) → T (isDigit (showDigit {base≤16 = _} d))
-showDigit-T-isDigit zero                                                        = tt
-showDigit-T-isDigit (suc zero)                                                  = tt
-showDigit-T-isDigit (suc (suc zero))                                            = tt
-showDigit-T-isDigit (suc (suc (suc zero)))                                      = tt
-showDigit-T-isDigit (suc (suc (suc (suc zero))))                                = tt
-showDigit-T-isDigit (suc (suc (suc (suc (suc zero)))))                          = tt
-showDigit-T-isDigit (suc (suc (suc (suc (suc (suc zero))))))                    = tt
-showDigit-T-isDigit (suc (suc (suc (suc (suc (suc (suc zero)))))))              = tt
-showDigit-T-isDigit (suc (suc (suc (suc (suc (suc (suc (suc zero))))))))        = tt
-showDigit-T-isDigit (suc (suc (suc (suc (suc (suc (suc (suc (suc zero)))))))))  = tt
+showDigit-T-isDigit 0F = tt
+showDigit-T-isDigit 1F = tt
+showDigit-T-isDigit 2F = tt
+showDigit-T-isDigit 3F = tt
+showDigit-T-isDigit 4F = tt
+showDigit-T-isDigit 5F = tt
+showDigit-T-isDigit 6F = tt
+showDigit-T-isDigit 7F = tt
+showDigit-T-isDigit 8F = tt
+showDigit-T-isDigit 9F = tt
 
 -- All chars in showℕ n are digits
 showℕ-all-isDigit : ∀ (n : ℕ) → All (T ∘ isDigit) (showℕ n)
@@ -233,16 +234,16 @@ charVal c = Char.toℕ c ∸ 48
 
 -- showDigit d has char code 48 + toℕ d
 showDigit-charVal : ∀ (d : Fin 10) → charVal (showDigit {base≤16 = _} d) ≡ toℕ d
-showDigit-charVal zero                                                        = refl
-showDigit-charVal (suc zero)                                                  = refl
-showDigit-charVal (suc (suc zero))                                            = refl
-showDigit-charVal (suc (suc (suc zero)))                                      = refl
-showDigit-charVal (suc (suc (suc (suc zero))))                                = refl
-showDigit-charVal (suc (suc (suc (suc (suc zero)))))                          = refl
-showDigit-charVal (suc (suc (suc (suc (suc (suc zero))))))                    = refl
-showDigit-charVal (suc (suc (suc (suc (suc (suc (suc zero)))))))              = refl
-showDigit-charVal (suc (suc (suc (suc (suc (suc (suc (suc zero))))))))        = refl
-showDigit-charVal (suc (suc (suc (suc (suc (suc (suc (suc (suc zero)))))))))  = refl
+showDigit-charVal 0F = refl
+showDigit-charVal 1F = refl
+showDigit-charVal 2F = refl
+showDigit-charVal 3F = refl
+showDigit-charVal 4F = refl
+showDigit-charVal 5F = refl
+showDigit-charVal 6F = refl
+showDigit-charVal 7F = refl
+showDigit-charVal 8F = refl
+showDigit-charVal 9F = refl
 
 -- Convert MSB-first digit chars to ℕ (Horner's rule)
 digitsToℕ : List Char → ℕ
@@ -252,19 +253,28 @@ digitsToℕ = foldl (λ acc c → 10 * acc + charVal c) 0
 digitsToℕ-fromDigits : ∀ (ds : List (Fin 10))
   → digitsToℕ (map showDigit (reverse ds)) ≡ fromDigits ds
 digitsToℕ-fromDigits [] = refl
-digitsToℕ-fromDigits (d ∷ ds) =
-  trans step1 (trans step2 (trans step3 (trans step4 (trans step5 (trans step6 step7)))))
+digitsToℕ-fromDigits (d ∷ ds) = begin
+    digitsToℕ (map showDigit (reverse (d ∷ ds)))
+  ≡⟨ cong (digitsToℕ ∘ map showDigit) (reverse-++ (d ∷ []) ds) ⟩
+    digitsToℕ (map showDigit (ys ++ d ∷ []))
+  ≡⟨ cong digitsToℕ (map-++ showDigit ys (d ∷ [])) ⟩
+    digitsToℕ (map showDigit ys ++ showDigit d ∷ [])
+  ≡⟨ foldl-++ (λ acc c → 10 * acc + charVal c) 0 (map showDigit ys) (showDigit d ∷ []) ⟩
+    10 * digitsToℕ (map showDigit ys) + charVal (showDigit d)
+  ≡⟨ cong (10 * digitsToℕ (map showDigit ys) +_) (showDigit-charVal d) ⟩
+    10 * digitsToℕ (map showDigit ys) + toℕ d
+  ≡⟨ cong (λ x → 10 * x + toℕ d) iH ⟩
+    10 * fromDigits ds + toℕ d
+  ≡⟨ cong (_+ toℕ d) (*-comm 10 (fromDigits ds)) ⟩
+    fromDigits ds * 10 + toℕ d
+  ≡⟨ +-comm (fromDigits ds * 10) (toℕ d) ⟩
+    toℕ d + fromDigits ds * 10
+  ∎
   where
   open ListP using (reverse-++; map-++; foldl-++)
-  iH    = digitsToℕ-fromDigits ds
-  ys    = map showDigit (reverse ds)
-  step1 = cong (digitsToℕ ∘ map showDigit) (reverse-++ (d ∷ []) ds)
-  step2 = cong digitsToℕ (map-++ showDigit (reverse ds) (d ∷ []))
-  step3 = foldl-++ (λ acc c → 10 * acc + charVal c) 0 ys (showDigit d ∷ [])
-  step4 = cong (λ k → 10 * digitsToℕ ys + k) (showDigit-charVal d)
-  step5 = cong (λ x → 10 * x + toℕ d) iH
-  step6 = cong (λ k → k + toℕ d) (*-comm 10 (fromDigits ds))
-  step7 = +-comm (fromDigits ds * 10) (toℕ d)
+  open ≡-Reasoning
+  iH = digitsToℕ-fromDigits ds
+  ys = reverse ds
 
 -- digitsToℕ is the left inverse of showℕ
 digitsToℕ-showℕ : ∀ n → digitsToℕ (showℕ n) ≡ n
@@ -326,10 +336,6 @@ parse cs =
 ------------------------------------------------------------------------
 -- Round-trip lemmas (parse ∘ serialize ≡ just)
 
--- Round-trip for the sign
-parseSign-true : ∀ rest → parseSign ('-' ∷ rest) ≡ (true , rest)
-parseSign-true _ = refl
-
 parseSign-false : ∀ rest → NonMinusPrefix rest → parseSign rest ≡ (false , rest)
 parseSign-false []       _   = refl
 parseSign-false (c ∷ cs) nmp with c ≟ '-'
@@ -351,20 +357,25 @@ parseFrac-showFrac (just n) rest     ndp  _    =
         (trans (cong digitsToℕ (proj₁ (splitDigits-showℕ n rest ndp))) (digitsToℕ-showℕ n))
         (proj₂ (splitDigits-showℕ n rest ndp))
 
-parseExpSign-showExpSign : ∀ s n → NonDigitPrefix [] → parseExpSign (showExpSign s ++ showℕ n) ≡ (just (s , n) , [])
-parseExpSign-showExpSign false n _ =
-  cong₂ (λ a b → just a , b)
-        (cong (λ k → false , k) (trans (cong digitsToℕ (takeWhile-allDigits (showℕ n) (showℕ-all-isDigit n))) (digitsToℕ-showℕ n)))
-        (dropWhile-allDigits (showℕ n) (showℕ-all-isDigit n))
-parseExpSign-showExpSign true  n _ =
-  cong₂ (λ a b → just a , b)
-        (cong (λ k → true , k) (trans (cong digitsToℕ (takeWhile-allDigits (showℕ n) (showℕ-all-isDigit n))) (digitsToℕ-showℕ n)))
-        (dropWhile-allDigits (showℕ n) (showℕ-all-isDigit n))
+private
+  -- digitsToℕ (takeWhile isDigit? (showℕ n)) ≡ n
+  digitsRT : ∀ n → digitsToℕ (takeWhile isDigit? (showℕ n)) ≡ n
+  digitsRT n = trans (cong digitsToℕ (takeWhile-allDigits (showℕ n) (showℕ-all-isDigit n)))
+                     (digitsToℕ-showℕ n)
+
+  -- dropWhile isDigit? (showℕ n) ≡ []
+  dropRT : ∀ n → dropWhile isDigit? (showℕ n) ≡ []
+  dropRT n = dropWhile-allDigits (showℕ n) (showℕ-all-isDigit n)
+
+parseExpSign-showExpSign : ∀ s n → parseExpSign (showExpSign s ++ showℕ n) ≡ (just (s , n) , [])
+parseExpSign-showExpSign false n =
+  cong₂ (λ a b → just a , b) (cong (false ,_) (digitsRT n)) (dropRT n)
+parseExpSign-showExpSign true  n =
+  cong₂ (λ a b → just a , b) (cong (true  ,_) (digitsRT n)) (dropRT n)
 
 parseExp-showExp : ∀ e → parseExp (showExp e) ≡ (e , [])
 parseExp-showExp nothing        = refl
-parseExp-showExp (just (s , n)) = parseExpSign-showExpSign s n tt
-  -- 'e' consumed; need parseExpSign-showExpSign
+parseExp-showExp (just (s , n)) = parseExpSign-showExpSign s n
 
 -- NonDigitPrefix of showFrac frac ++ showExp expt
 ndp-frac-exp : ∀ frac expt → NonDigitPrefix (showFrac frac ++ showExp expt)
