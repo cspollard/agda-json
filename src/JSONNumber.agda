@@ -13,7 +13,7 @@ import Data.List.Properties as ListP
 open import Data.List.Base using (takeWhile; dropWhile)
 open import Data.List.Relation.Unary.All using (All; _∷_; []; universal)
 import Data.List.Relation.Unary.All.Properties as AllP
-open import Data.Maybe using (Maybe; just; nothing)
+open import Data.Maybe using (Maybe; just; nothing; fromMaybe)
 open import Data.Maybe.Properties using (just-injective)
 open import Data.Nat using (ℕ; _∸_; _*_; _+_)
 open import Data.Nat.Properties using (*-comm; +-comm)
@@ -26,7 +26,7 @@ open import Function using (_∘_)
 open import Relation.Nullary using (¬_; yes; no; does; Dec)
 open import Relation.Nullary.Decidable using (⌊_⌋)
 open import Data.Char.Properties using (_≟_)
-open import Function.Bundles using (_↣_)
+open import Function.Bundles using (_↣_; _↪_; mk↪)
 open import Data.Empty using (⊥-elim)
 
 ------------------------------------------------------------------------
@@ -417,7 +417,7 @@ serialize-injective {m} {n} eq =
   just-injective (trans (sym (parse-serialize m)) (trans (cong parse eq) (parse-serialize n)))
 
 ------------------------------------------------------------------------
--- Package as injection
+-- Package as injection and right inverse
 
 JSONNum↣ListChar : JSONNum ↣ List Char
 JSONNum↣ListChar = record
@@ -425,3 +425,12 @@ JSONNum↣ListChar = record
   ; cong      = cong serialize
   ; injective = serialize-injective
   }
+
+-- serialize is a right inverse of parse:
+--   from (serialize r) = fromMaybe ε (parse (serialize r))
+--                      = fromMaybe ε (just r)    -- parse-serialize
+--                      = r
+JSONNum↪ListChar : JSONNum ↪ List Char
+JSONNum↪ListChar = mk↪ {to = serialize} {from = fromMaybe ε ∘ parse}
+  λ eq → cong (fromMaybe ε) (trans (cong parse eq) (parse-serialize _))
+  where ε = mkJSONNum false 0 nothing nothing
