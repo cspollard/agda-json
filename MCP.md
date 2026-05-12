@@ -2,65 +2,107 @@
 
 ## Summary
 
-The current MCP is functional and the Agda integration is excellent. The main friction is mechanical round-trips: every proof step requires 2–3 tool calls where 1 would suffice. Reducing that overhead would make the workflow significantly more efficient, especially for LLM clients where each tool call has a token cost.
+The MCP is functional and the Agda integration is excellent. This document records
+ergonomics feedback based on real proof sessions, including observations from testing
+the updated server. Items are ordered by impact.
 
 ---
 
-## Specific Suggestions
+## What's Working Well
 
-### 1. Return goals from `load_file`
-
-Currently, loading a file and then reading the goal list requires two calls:
-```
-load_file → "Loaded successfully. 0 open hole(s) found."
-get_goals → [list of holes]
-```
-
-If `load_file` returned the current goal list inline, this collapses to one call. Every session and every reload would benefit.
-
-### 2. Auto-reload after proof-filling tools
-
-`give`, `refine`, `auto`, and `case_split` all modify the file on disk. After any of these, the caller must immediately call `load_file` again to get fresh hole IDs before doing anything else. This makes the core proof loop:
-
-```
-give/refine/auto → (must reload) → load_file → get_goals → next step
-```
-
-If these tools returned the post-modification goal list themselves, the mandatory reload disappears:
-
-```
-give/refine/auto → updated goal list → next step
-```
-
-This is the single highest-impact change — it removes a forced round-trip from every proof step.
-
-### 3. Plain-text goal format
-
-The JSON wrapper around goal output adds noise without useful structure. Agda's own interactive mode uses a compact plain-text format that is easier to scan:
-
-```
-Goal 0 [line 42]: A ≡ B
-Goal 1 [line 57]: from (to x) ≡ x
-```
-
-This is more readable and cheaper than embedding the same information in a JSON string with escape sequences.
-
-### 4. Filtered context in `get_context`
-
-`get_context` currently returns everything in scope, including top-level imports that are rarely relevant to the immediate goal. A two-tier response would be more useful:
-
-- **Default**: local bindings only (lambda-bound, `where`-bound, pattern-match variables)
-- **Full**: opt-in flag to include everything currently in scope
-
-Most of the time, only the local context is needed to figure out the next proof step.
+- **`give` on failure leaves the file unmodified** and returns `Current goals (unchanged)` — exactly right. The label makes it unambiguous that no write occurred, and the hole list is immediately usable for the next attempt.
+- **`give` on success auto-reloads** and returns "No open goals" — eliminates the mandatory reload step from the success path.
+- **`load_file` returns goals inline** — one fewer call per reload.
 
 ---
 
-## Relative Priority
+## Remaining Issues
 
-| Change | Impact | Effort (estimated) |
-|--------|--------|--------------------|
-| Auto-reload after give/refine/auto/case_split | High | Medium |
-| Return goals from load_file | High | Low |
-| Plain-text goal format | Medium | Low |
-| Filtered context | Medium | Medium |
+### 1. Goal types missing from `get_goals` and `load_file` responses
+
+The most important missing piece. The current output looks like:
+
+```
+Goal ? [line ?]: {'id': 0, 'range': [{'end': {'col': 18, 'line': 9, ...}, 'start': ...}]}
+```
+
+The goal *type* is absent — you have to call `get_goal_type` separately to learn what
+needs to be proved. The response should be plain text showing the type:
+
+```
+Goal 0 [line 9]: 6 ≡ 6
+```
+
+Without the type, the inline goal list in `load_file` / `get_goals` responses saves a
+round-trip but doesn't save the `get_goal_type` call that immediately follows, so the
+net gain is zero.
+
+### 2. Output is still JSON-ish, not plain text
+
+Responses contain raw Python `dict` reprs embedded in strings, highlighting payloads,
+status structs, and other internal noise. For example, a successful `give` returns:
+
+```
+[Give] giveResult={'str': 'refl'}
+
+[Status] {'kind': 'Status', 'status': {'checked': False, ...}}
+
+[AllGoalsWarnings] {'errors': [], 'invisibleGoals': [], ...}
+
+[Holes] 0 interaction point(s):
+
+Remaining goals:
+No open goals.
+```
+
+Only the last two lines are useful. The ideal success response is just:
+
+```
+No open goals.
+```
+
+And on failure:
+
+```
+Error: 7 != 6 of type ℕ
+Current goals (unchanged):
+Goal 0 [line 9]: 6 ≡ 6
+```
+
+### 3. Parameter naming inconsistency
+
+Tools use different names for the same concept:
+
+- `auto` and `give` require `interaction_id`, but `get_goals` output labels holes as
+  `id` inside a dict — it's not obvious these are the same thing
+- `give` takes `expression`, but `give_action` is a natural guess based on the tool name
+
+All tools that accept a hole reference should use the same parameter name (suggest
+`interaction_id` throughout), and `get_goals` output should label it identically.
+
+### 4. `auto` parameter name mismatch
+
+Passing `hole_id` to `auto` (a natural guess) causes a pydantic validation error
+rather than a helpful message. Either accept both names or return a clear error:
+`unknown parameter 'hole_id'; did you mean 'interaction_id'?`
+
+---
+
+## Priority Table
+
+| Item | Impact | Status |
+|------|--------|--------|
+| Goal types in `get_goals` / `load_file` output | High | Not yet done |
+| Plain-text output (strip internal noise) | Medium | Not yet done |
+| Parameter naming consistency | Medium | Not yet done |
+| `auto` parameter error message | Low | Not yet done |
+| Auto-reload after `give`/`refine`/`auto`/`case_split` | High | **Done** |
+| `load_file` returns goals inline | High | **Done** |
+| File unmodified on `give` failure, `Current goals (unchanged)` label | Critical | **Done** |
+
+---
+
+## Note for Documentation
+
+`AgdaSkills.md` should be kept in sync with whatever behaviour the server actually
+implements, so LLMs using the MCP get accurate instructions.
